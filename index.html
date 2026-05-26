@@ -1,0 +1,2453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rep3D: Spatially-Adaptive Gradient Re-parameterization</title>
+  <meta name="description" content="Rep3D: Spatially-Adaptive Gradient Re-parameterization for 3D Large Kernel Optimization. ICML 2026 accepted paper." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Noto+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --text: #222222;
+      --muted: #5f6368;
+      --link: #3b78e7;
+      --light: #f5f5f5;
+      --panel: #ffffff;
+      --line: #e5e7eb;
+      --soft-blue: #eef4ff;
+      --soft-orange: #fff3ea;
+      --orange: #de6b35;
+      --blue: #4b73d9;
+      --green: #21845b;
+      --max: 980px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: "Noto Sans", Arial, sans-serif;
+      color: var(--text);
+      background: #ffffff;
+      line-height: 1.65;
+      font-size: 16px;
+    }
+    a { color: var(--link); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(255,255,255,.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+    }
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 24px;
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand {
+      font-family: "Google Sans", "Noto Sans", sans-serif;
+      font-weight: 700;
+      color: #202124;
+      letter-spacing: -.02em;
+    }
+    .nav-links {
+      display: flex;
+      gap: 22px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .nav-links a { color: #3c4043; }
+
+    .hero {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 70px 24px 34px;
+      text-align: center;
+    }
+    h1 {
+      font-family: "Google Sans", "Noto Sans", sans-serif;
+      font-size: clamp(1.7rem, 3.4vw, 3rem);
+      line-height: 1.12;
+      letter-spacing: -.04em;
+      font-weight: 700;
+      margin: 0 auto 14px;
+      max-width: 880px;
+    }
+    .subtitle {
+      font-family: "Google Sans", "Noto Sans", sans-serif;
+      font-size: clamp(1.25rem, 2.3vw, 2rem);
+      line-height: 1.25;
+      color: #3c4043;
+      margin: 0 auto 22px;
+      max-width: 950px;
+      font-weight: 400;
+    }
+    .venue {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin: 8px auto 22px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: #f1f3f4;
+      color: #3c4043;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 100%;
+      background: var(--green);
+    }
+    .authors, .affiliations {
+      max-width: 880px;
+      margin: 0 auto;
+      color: #3c4043;
+      font-size: 17px;
+    }
+    .authors a { font-weight: 600; }
+    .affiliations {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .button-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 28px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: #363636;
+      color: white;
+      font-size: 15px;
+      font-weight: 700;
+      box-shadow: 0 4px 12px rgba(0,0,0,.12);
+    }
+    .btn:hover { text-decoration: none; background: #111; }
+    .btn.secondary { background: #4a4a4a; }
+    .btn.light { background: #f1f3f4; color: #202124; box-shadow: none; border: 1px solid #dadce0; }
+    .btn.light:hover { background: #e8eaed; }
+
+    .container {
+      max-width: var(--max);
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    .teaser {
+      margin: 26px auto 56px;
+      max-width: 1040px;
+      padding: 0 24px;
+    }
+    .teaser-panel {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: #fff;
+      box-shadow: 0 10px 30px rgba(60,64,67,.10);
+      overflow: hidden;
+    }
+    .teaser-title {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--line);
+      background: #fafafa;
+      font-weight: 700;
+      color: #3c4043;
+      text-align: center;
+    }
+    .overview-figure {
+      padding: 28px;
+      display: grid;
+      grid-template-columns: 1fr 72px 1fr 72px 1fr;
+      gap: 10px;
+      align-items: center;
+      background: linear-gradient(180deg, #fff, #fbfbfb);
+    }
+    .fig-card {
+      border: 1px solid #dfe3ea;
+      border-radius: 14px;
+      padding: 18px;
+      min-height: 236px;
+      background: #ffffff;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .fig-card.orange { background: var(--soft-orange); border-color: #f2d4c4; }
+    .fig-card.blue { background: var(--soft-blue); border-color: #d4def8; }
+    .fig-kicker {
+      font-family: "JetBrains Mono", monospace;
+      text-transform: uppercase;
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: .08em;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .fig-card h3 {
+      font-family: "Google Sans", "Noto Sans", sans-serif;
+      font-size: 20px;
+      line-height: 1.18;
+      letter-spacing: -.03em;
+      margin: 0 0 10px;
+    }
+    .fig-card p { color: var(--muted); margin: 0; font-size: 14px; }
+    .arrow {
+      position: relative;
+      height: 2px;
+      background: #9aa0a6;
+    }
+    .arrow:after {
+      content: "";
+      position: absolute;
+      right: -2px;
+      top: -5px;
+      width: 12px;
+      height: 12px;
+      border-top: 2px solid #9aa0a6;
+      border-right: 2px solid #9aa0a6;
+      transform: rotate(45deg);
+    }
+    .kernel-grid {
+      width: 154px;
+      margin: 14px auto 4px;
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+    }
+    .cell { aspect-ratio: 1; border-radius: 4px; background: #f0b899; }
+    .cell.hot { background: #d85f2d; }
+    .cell.mid { background: #e89061; }
+    .cell.cool { background: #f6d9c7; }
+    .formula {
+      margin: 13px auto 6px;
+      padding: 12px;
+      border-radius: 10px;
+      background: #202124;
+      color: #f8f9fa;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 13px;
+      text-align: left;
+      line-height: 1.55;
+    }
+    .caption {
+      padding: 14px 22px 22px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    section { margin: 56px 0; }
+    h2 {
+      font-family: "Google Sans", "Noto Sans", sans-serif;
+      font-size: 32px;
+      line-height: 1.18;
+      letter-spacing: -.035em;
+      text-align: center;
+      margin: 0 0 20px;
+    }
+    h3 {
+      font-family: "Google Sans", "Noto Sans", sans-serif;
+    }
+    .section-text {
+      max-width: 850px;
+      margin: 0 auto;
+      color: #3c4043;
+      font-size: 17px;
+    }
+    .section-text p { margin: 0 0 16px; }
+    .highlight {
+      background: linear-gradient(transparent 58%, #ffe0cc 58%);
+      font-weight: 700;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      margin-top: 24px;
+    }
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #fff;
+      padding: 22px;
+      box-shadow: 0 2px 10px rgba(60,64,67,.06);
+    }
+    .card .num {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #e8f0fe;
+      color: #1a73e8;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 20px;
+      line-height: 1.2;
+    }
+    .card p { color: var(--muted); margin: 0; font-size: 15px; }
+
+    .comparison {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-top: 24px;
+    }
+    .compare-card {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      overflow: hidden;
+      background: #fff;
+    }
+    .compare-title {
+      padding: 14px 18px;
+      font-weight: 800;
+      border-bottom: 1px solid var(--line);
+      background: #fafafa;
+    }
+    .compare-body { padding: 18px; }
+    .bullet {
+      display: grid;
+      grid-template-columns: 25px 1fr;
+      gap: 10px;
+      margin: 10px 0;
+      color: #3c4043;
+      font-size: 15px;
+    }
+    .bad, .good {
+      width: 23px;
+      height: 23px;
+      border-radius: 50%;
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 900;
+    }
+    .bad { background: #fce8e6; color: #c5221f; }
+    .good { background: #e6f4ea; color: #137333; }
+
+    .interactive-panel {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: #fff;
+      box-shadow: 0 4px 18px rgba(60,64,67,.08);
+      margin-top: 24px;
+      overflow: hidden;
+    }
+    .panel-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--line);
+      background: #fafafa;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .panel-header strong {
+      font-family: "Google Sans", "Noto Sans", sans-serif;
+      font-size: 17px;
+    }
+    .toggle-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .toggle {
+      border: 1px solid #dadce0;
+      background: #fff;
+      color: #3c4043;
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .toggle.active {
+      background: #202124;
+      color: #fff;
+      border-color: #202124;
+    }
+    .viz-grid {
+      display: grid;
+      grid-template-columns: .95fr 1.05fr;
+      gap: 22px;
+      padding: 22px;
+      align-items: center;
+    }
+    .kernel-heatmap-large {
+      width: min(100%, 330px);
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(11, 1fr);
+      gap: 4px;
+    }
+    .kernel-voxel {
+      aspect-ratio: 1;
+      border-radius: 4px;
+      background: hsl(22, 78%, calc(92% - var(--v) * 34%));
+      border: 1px solid rgba(0,0,0,.04);
+      transform: scale(calc(.86 + var(--v) * .14));
+      transition: background .45s ease, transform .45s ease;
+    }
+    .chart-box {
+      min-height: 320px;
+      border: 1px solid #edf0f2;
+      border-radius: 14px;
+      padding: 16px 18px 18px;
+      background: linear-gradient(180deg, #fff, #fbfbfb);
+    }
+    .chart-title {
+      font-weight: 800;
+      margin-bottom: 12px;
+      color: #3c4043;
+    }
+    .line-chart {
+      width: 100%;
+      height: 230px;
+      overflow: visible;
+    }
+    .axis { stroke: #dadce0; stroke-width: 1; }
+    .gridline { stroke: #edf0f2; stroke-width: 1; }
+    .curve-center { fill: none; stroke: #d85f2d; stroke-width: 4; stroke-linecap: round; }
+    .curve-mid { fill: none; stroke: #e89061; stroke-width: 4; stroke-linecap: round; }
+    .curve-edge { fill: none; stroke: #4b73d9; stroke-width: 4; stroke-linecap: round; }
+    .curve-rep3d { fill: none; stroke: #21845b; stroke-width: 4; stroke-linecap: round; stroke-dasharray: 7 6; }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 16px;
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .legend span { display: inline-flex; align-items: center; gap: 7px; }
+    .swatch { width: 22px; height: 4px; border-radius: 99px; display: inline-block; }
+    .swatch.center { background: #d85f2d; }
+    .swatch.mid { background: #e89061; }
+    .swatch.edge { background: #4b73d9; }
+    .swatch.rep3d { background: #21845b; border-top: 2px dashed #21845b; height: 0; }
+    .viz-note {
+      color: var(--muted);
+      font-size: 14px;
+      margin-top: 14px;
+    }
+    .dataset-summary {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      margin-top: 24px;
+    }
+    .dataset-card {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: #fff;
+      padding: 18px;
+      box-shadow: 0 2px 10px rgba(60,64,67,.06);
+      min-height: 178px;
+    }
+    .dataset-card h3 {
+      margin: 0 0 6px;
+      font-size: 18px;
+      line-height: 1.15;
+      letter-spacing: -.02em;
+    }
+    .dataset-card .modality {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: #e8f0fe;
+      color: #1a73e8;
+      font-size: 12px;
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+    .dataset-card .modality.mri { background: #fce8e6; color: #c5221f; }
+    .dataset-card .modality.ct { background: #e6f4ea; color: #137333; }
+    .dataset-card .sample {
+      font-family: "Google Sans", "Noto Sans", sans-serif;
+      font-size: 34px;
+      line-height: 1;
+      color: #202124;
+      font-weight: 800;
+      margin: 8px 0 4px;
+      letter-spacing: -.04em;
+    }
+    .dataset-card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .dataset-table-wrap {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      overflow-x: auto;
+      box-shadow: 0 2px 10px rgba(60,64,67,.06);
+      margin-top: 18px;
+      background: #fff;
+    }
+    .dataset-table {
+      min-width: 1040px;
+    }
+    .dataset-table th,
+    .dataset-table td {
+      vertical-align: top;
+      font-size: 14px;
+      line-height: 1.48;
+    }
+    .dataset-table th:first-child,
+    .dataset-table td:first-child {
+      position: sticky;
+      left: 0;
+      z-index: 1;
+      background: #f8f9fa;
+      color: #3c4043;
+      font-weight: 800;
+      min-width: 150px;
+    }
+    .dataset-table thead th {
+      text-align: center;
+      white-space: nowrap;
+    }
+    .dataset-table tbody td:not(:first-child) {
+      text-align: center;
+      min-width: 170px;
+    }
+    .split-line {
+      display: block;
+      color: #3c4043;
+      white-space: nowrap;
+    }
+    .label-list {
+      text-align: left;
+      display: block;
+      color: #3c4043;
+    }
+    .checkmark { color: #137333; font-weight: 900; }
+    .crossmark { color: #c5221f; font-weight: 900; }
+    .na { color: var(--muted); font-weight: 700; }
+    .data-note {
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 14px;
+      text-align: center;
+    }
+
+    .data-dashboard {
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fff;
+      box-shadow: 0 4px 18px rgba(60,64,67,.08);
+      margin-top: 24px;
+      overflow: hidden;
+    }
+    .data-dashboard-body {
+      padding: 22px;
+      display: grid;
+      grid-template-columns: 1.08fr .92fr;
+      gap: 20px;
+      align-items: stretch;
+    }
+    .data-chart-card,
+    .data-detail-card {
+      border: 1px solid #edf0f2;
+      border-radius: 16px;
+      background: linear-gradient(180deg, #fff, #fbfbfb);
+      padding: 18px;
+    }
+    .data-chart-card h3,
+    .data-detail-card h3 {
+      margin: 0 0 12px;
+      font-size: 18px;
+      letter-spacing: -.02em;
+    }
+    .data-viz-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .sample-bar-row {
+      display: grid;
+      grid-template-columns: 142px 1fr 54px;
+      gap: 12px;
+      align-items: center;
+      margin: 12px 0;
+      cursor: pointer;
+      padding: 6px;
+      border-radius: 10px;
+      transition: background .2s ease;
+    }
+    .sample-bar-row:hover,
+    .sample-bar-row.active,
+    .split-row:hover,
+    .split-row.active { background: #f8fafd; }
+    .sample-name {
+      font-weight: 800;
+      color: #3c4043;
+      font-size: 14px;
+    }
+    .sample-track {
+      height: 18px;
+      border-radius: 999px;
+      background: #f1f3f4;
+      overflow: hidden;
+    }
+    .sample-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #4b73d9, #8aa4f5);
+      transition: width .65s cubic-bezier(.2,.8,.2,1);
+    }
+    .sample-value {
+      text-align: right;
+      color: var(--muted);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 13px;
+    }
+    .split-row {
+      display: grid;
+      grid-template-columns: 142px 1fr;
+      gap: 12px;
+      align-items: center;
+      padding: 6px;
+      border-radius: 10px;
+      cursor: pointer;
+      margin: 12px 0;
+      transition: background .2s ease;
+    }
+    .stacked-bar {
+      height: 24px;
+      display: flex;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #f1f3f4;
+    }
+    .stack-seg { height: 100%; transition: width .65s cubic-bezier(.2,.8,.2,1); }
+    .stack-train { background: #4b73d9; }
+    .stack-val { background: #f4a261; }
+    .stack-test { background: #21845b; }
+    .split-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 16px;
+      margin-top: 14px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .split-legend span { display: inline-flex; align-items: center; gap: 7px; }
+    .legend-dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+    .modality-pills {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+    .modality-pill {
+      border: 1px solid #dadce0;
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #3c4043;
+      background: #fff;
+      cursor: pointer;
+    }
+    .modality-pill.active { background: #202124; color: #fff; border-color: #202124; }
+    .detail-title-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+    .detail-title-row h3 { margin: 0; font-size: 24px; }
+    .detail-badge {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      padding: 5px 10px;
+      background: #e8f0fe;
+      color: #1a73e8;
+      font-size: 12px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+    .detail-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 14px 0;
+    }
+    .detail-metric {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fff;
+      padding: 12px;
+      text-align: center;
+    }
+    .detail-metric strong {
+      display: block;
+      font-family: "Google Sans", "Noto Sans", sans-serif;
+      font-size: 24px;
+      line-height: 1;
+      color: #202124;
+      letter-spacing: -.04em;
+    }
+    .detail-metric span { color: var(--muted); font-size: 12px; }
+    .detail-list {
+      display: grid;
+      gap: 10px;
+      margin-top: 14px;
+      color: #3c4043;
+      font-size: 14px;
+    }
+    .label-cloud {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .label-chip {
+      border-radius: 999px;
+      background: #f1f3f4;
+      color: #3c4043;
+      font-size: 12px;
+      padding: 5px 9px;
+      font-weight: 700;
+    }
+    .mini-chart-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-top: 18px;
+    }
+    .mini-chart-card {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: #fff;
+      padding: 18px;
+      box-shadow: 0 2px 10px rgba(60,64,67,.06);
+    }
+    .donut-viz {
+      width: 190px;
+      height: 190px;
+      border-radius: 50%;
+      margin: 14px auto;
+      background: conic-gradient(#4b73d9 0 var(--a), #c5221f var(--a) var(--b), #f4a261 var(--b) 100%);
+      position: relative;
+    }
+    .donut-viz:after {
+      content: attr(data-label);
+      position: absolute;
+      inset: 45px;
+      background: #fff;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      font-weight: 900;
+      color: #3c4043;
+      font-family: "Google Sans", "Noto Sans", sans-serif;
+      line-height: 1.15;
+      padding: 8px;
+    }
+    .mini-legend {
+      display: grid;
+      gap: 7px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .mini-legend span {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .mini-legend i {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+      margin-right: 7px;
+    }
+
+    .results-wrap {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 2px 10px rgba(60,64,67,.06);
+      margin-top: 24px;
+    }
+    table { width: 100%; border-collapse: collapse; background: #fff; }
+    th, td {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      font-size: 15px;
+    }
+    th {
+      background: #f8f9fa;
+      color: #3c4043;
+      font-weight: 800;
+    }
+    tr:last-child td { border-bottom: none; }
+    .best { color: #c85d2b; font-weight: 800; }
+
+    .metric-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      margin-top: 18px;
+    }
+    .metric {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #fff;
+      padding: 18px;
+      text-align: center;
+      box-shadow: 0 2px 10px rgba(60,64,67,.06);
+    }
+    .metric strong {
+      display: block;
+      font-family: "Google Sans", "Noto Sans", sans-serif;
+      font-size: 34px;
+      line-height: 1;
+      color: #1a73e8;
+      margin-bottom: 7px;
+    }
+    .metric span { color: var(--muted); font-size: 14px; }
+
+    .codebox {
+      border-radius: 14px;
+      background: #202124;
+      overflow: hidden;
+      margin-top: 22px;
+      box-shadow: 0 8px 28px rgba(0,0,0,.14);
+    }
+    .code-title {
+      padding: 12px 16px;
+      color: #bdc1c6;
+      border-bottom: 1px solid rgba(255,255,255,.12);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 13px;
+    }
+    pre {
+      margin: 0;
+      padding: 18px;
+      overflow-x: auto;
+      color: #f1f3f4;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 13px;
+      line-height: 1.65;
+      white-space: pre-wrap;
+    }
+
+    .bibtex {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      overflow: hidden;
+      background: #fff;
+      margin-top: 18px;
+    }
+    .bibtex pre { background: #f8f9fa; color: #202124; }
+
+    footer {
+      border-top: 1px solid var(--line);
+      margin-top: 70px;
+      padding: 30px 24px 46px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    @media (max-width: 860px) {
+      .nav-links { display: none; }
+      .overview-figure, .comparison, .viz-grid, .data-dashboard-body, .mini-chart-grid { grid-template-columns: 1fr; }
+      .arrow { width: 2px; height: 42px; margin: 0 auto; }
+      .arrow:after { right: -5px; top: 28px; transform: rotate(135deg); }
+      .grid-3, .metric-row { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 620px) {
+      .dataset-summary { grid-template-columns: 1fr; }
+      h1 { font-size: 1.7rem; }
+      .subtitle { font-size: 1.25rem; }
+    }
+
+    /* ====== DYNAMIC INNOVATION FIGURES ====== */
+    .innovation-hero {
+      padding: 28px;
+      background: linear-gradient(180deg, #fff 0%, #fafaf7 100%);
+    }
+    .innov-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 22px;
+      align-items: stretch;
+    }
+    .innov-panel {
+      border: 1px solid #e6e8eb;
+      border-radius: 16px;
+      background: #fff;
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+    .innov-panel.vanilla { background: linear-gradient(180deg, #fffaf5 0%, #fff 70%); border-color: #f2d4c4; }
+    .innov-panel.rep3d { background: linear-gradient(180deg, #f4f8ff 0%, #fff 70%); border-color: #d4def8; }
+    .innov-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      padding: 4px 9px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .innov-tag.vanilla-tag { background: #fce8e6; color: #b3261e; }
+    .innov-tag.rep3d-tag { background: #e6f4ea; color: #137333; }
+    .innov-panel h3 {
+      font-family: "Google Sans", "Noto Sans", sans-serif;
+      font-size: 20px;
+      line-height: 1.18;
+      letter-spacing: -.025em;
+      margin: 0 0 14px;
+    }
+    .live-kernel {
+      display: grid;
+      grid-template-columns: repeat(11, 1fr);
+      gap: 3px;
+      width: 100%;
+      max-width: 320px;
+      margin: 0 auto 14px;
+      aspect-ratio: 1;
+    }
+    .live-cell {
+      border-radius: 3px;
+      background: hsl(28, 14%, 92%);
+      transition: background .35s ease, transform .35s ease;
+    }
+    .live-stat {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .live-metric {
+      background: rgba(255,255,255,.7);
+      border: 1px solid #edf0f2;
+      border-radius: 10px;
+      padding: 10px 12px;
+      text-align: center;
+      backdrop-filter: blur(4px);
+    }
+    .live-metric .lm-val {
+      display: block;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 20px;
+      font-weight: 700;
+      color: #202124;
+      letter-spacing: -.01em;
+      line-height: 1.1;
+    }
+    .live-metric .lm-lbl {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      margin-top: 2px;
+    }
+    .training-bar {
+      margin: 16px 28px 6px;
+      height: 6px;
+      background: #f1f3f4;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .training-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #4b73d9, #21845b);
+      border-radius: 999px;
+      transition: width .25s linear;
+    }
+    .training-meta {
+      padding: 6px 28px 22px;
+      text-align: center;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .training-controls {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin: 14px 0 4px;
+    }
+    .train-btn {
+      border: 1px solid #dadce0;
+      background: #fff;
+      color: #202124;
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: all .2s;
+    }
+    .train-btn:hover { background: #f1f3f4; }
+    .train-btn.primary {
+      background: #202124;
+      color: #fff;
+      border-color: #202124;
+    }
+    .train-btn.primary:hover { background: #000; }
+
+    /* ====== LRBM PLAYGROUND ====== */
+    .playground {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: #fff;
+      box-shadow: 0 4px 18px rgba(60,64,67,.08);
+      margin-top: 24px;
+      overflow: hidden;
+    }
+    .pg-body {
+      padding: 22px;
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 24px;
+    }
+    .pg-controls {
+      background: #fafafa;
+      border: 1px solid #edf0f2;
+      border-radius: 14px;
+      padding: 18px;
+    }
+    .pg-controls h4 {
+      font-family: "Google Sans", "Noto Sans", sans-serif;
+      font-size: 14px;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 0 0 14px;
+    }
+    .pg-control {
+      margin-bottom: 18px;
+    }
+    .pg-control label {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 13px;
+      font-weight: 700;
+      color: #3c4043;
+      margin-bottom: 6px;
+    }
+    .pg-control label .val {
+      font-family: "JetBrains Mono", monospace;
+      color: #4b73d9;
+      font-weight: 700;
+    }
+    .pg-control input[type=range] {
+      width: 100%;
+      accent-color: #4b73d9;
+      cursor: pointer;
+    }
+    .pg-control .pg-hint {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+    .pg-preset {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+    .pg-preset button {
+      border: 1px solid #dadce0;
+      background: #fff;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #3c4043;
+      cursor: pointer;
+      transition: all .15s;
+    }
+    .pg-preset button:hover { background: #f1f3f4; }
+    .pg-preset button.active { background: #202124; color: #fff; border-color: #202124; }
+    .pg-viz {
+      display: grid;
+      grid-template-columns: 1fr 36px 1fr 36px 1fr;
+      gap: 0;
+      align-items: center;
+    }
+    .pg-field {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .pg-field-tag {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .pg-field-formula {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 13px;
+      font-weight: 700;
+      color: #202124;
+      margin-bottom: 12px;
+    }
+    .pg-grid {
+      display: grid;
+      grid-template-columns: repeat(15, 1fr);
+      gap: 1.5px;
+      width: 100%;
+      max-width: 180px;
+      aspect-ratio: 1;
+    }
+    .pg-cell {
+      border-radius: 2px;
+      background: hsl(220, 14%, 95%);
+      transition: background .25s ease;
+    }
+    .pg-caption {
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 8px;
+      max-width: 180px;
+      line-height: 1.4;
+    }
+    .pg-op {
+      text-align: center;
+      font-family: "Google Sans", "Noto Sans", sans-serif;
+      font-size: 28px;
+      font-weight: 300;
+      color: #9aa0a6;
+    }
+    .pg-readout {
+      margin: 14px 22px 22px;
+      padding: 14px 18px;
+      background: #f8f9fa;
+      border-radius: 12px;
+      border-left: 4px solid #4b73d9;
+      font-size: 14px;
+      color: #3c4043;
+      line-height: 1.55;
+    }
+    .pg-readout strong { color: #202124; }
+
+    /* ====== ANIMATED OVERVIEW PIPELINE ====== */
+    .pipeline-flow {
+      padding: 28px;
+      background: linear-gradient(180deg, #fff, #fafbfd);
+    }
+    .pipe-stages {
+      display: grid;
+      grid-template-columns: 1fr 50px 1fr 50px 1fr;
+      gap: 10px;
+      align-items: center;
+    }
+    .pipe-stage {
+      background: #fff;
+      border: 1px solid #e6e8eb;
+      border-radius: 14px;
+      padding: 18px 16px;
+      text-align: center;
+      min-height: 280px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+    .pipe-stage.problem { background: linear-gradient(180deg, #fff5ef 0%, #fff 70%); border-color: #f2d4c4; }
+    .pipe-stage.solution { background: linear-gradient(180deg, #eef4ff 0%, #fff 70%); border-color: #d4def8; }
+    .pipe-stage.deploy { background: linear-gradient(180deg, #eef9f3 0%, #fff 70%); border-color: #c5e6d4; }
+    .pipe-kicker {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .pipe-stage h3 {
+      font-family: "Google Sans", "Noto Sans", sans-serif;
+      font-size: 16px;
+      line-height: 1.22;
+      letter-spacing: -.02em;
+      margin: 0 0 12px;
+      min-height: 38px;
+    }
+    .mini-kernel {
+      display: grid;
+      grid-template-columns: repeat(9, 1fr);
+      gap: 2px;
+      width: 100%;
+      max-width: 140px;
+      aspect-ratio: 1;
+      margin: 4px auto 10px;
+    }
+    .mini-cell {
+      border-radius: 2px;
+      background: hsl(28, 14%, 92%);
+      transition: background .4s ease, transform .4s ease;
+    }
+    .pipe-tag {
+      margin-top: auto;
+      font-size: 12px;
+      color: var(--muted);
+      font-style: italic;
+    }
+    .flow-arrow {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .flow-arrow svg {
+      width: 30px;
+      height: 30px;
+    }
+    .flow-arrow-label {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: .08em;
+      color: var(--muted);
+      writing-mode: horizontal-tb;
+      text-align: center;
+    }
+    .pipeline-controls {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin-top: 22px;
+      flex-wrap: wrap;
+    }
+    .step-counter {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      background: #f1f3f4;
+      border-radius: 999px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: #3c4043;
+    }
+    .step-counter .step-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: #21845b;
+      animation: pulse 1.4s ease-in-out infinite;
+    }
+    .step-counter.paused .step-dot { background: #dadce0; animation: none; }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.5); opacity: .5; }
+    }
+
+    @media (max-width: 860px) {
+      .innov-row { grid-template-columns: 1fr; }
+      .pg-body { grid-template-columns: 1fr; }
+      .pg-viz { grid-template-columns: 1fr; gap: 12px; }
+      .pg-op { transform: rotate(90deg); margin: 0; }
+      .pipe-stages { grid-template-columns: 1fr; gap: 14px; }
+      .flow-arrow svg { transform: rotate(90deg); }
+    }
+
+
+    /* ====== DASHBOARD FIXES ====== */
+    .donut-viz { --a: 33%; --b: 66%; }   /* fallback so the donut is always visible even before JS runs */
+    .data-chart-card #datasetChart { min-height: 220px; }
+    .sample-bar-row {
+      transition: background .15s ease;
+    }
+    .sample-bar-row.active .sample-name { color: #4b73d9; }
+    .modality-pill { transition: all .15s ease; }
+    .data-detail-card {
+      min-height: 320px;
+    }
+    .data-detail-card .empty-detail {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      color: var(--muted);
+      text-align: center;
+      padding: 30px 20px;
+    }
+    .data-detail-card .empty-detail svg {
+      opacity: .35;
+      margin-bottom: 14px;
+    }
+    .detail-section-title {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 16px 0 8px;
+    }
+    .detail-list-item {
+      display: grid;
+      grid-template-columns: 110px 1fr;
+      gap: 10px;
+      padding: 6px 0;
+      border-bottom: 1px solid #f1f3f4;
+      font-size: 13px;
+    }
+    .detail-list-item:last-child { border-bottom: none; }
+    .detail-list-item .k {
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .detail-list-item .v {
+      color: #3c4043;
+      font-weight: 600;
+    }
+
+  </style>
+</head>
+<body>
+  <nav class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#top">Rep3D</a>
+      <div class="nav-links">
+        <a href="#abstract">Abstract</a>
+        <a href="#method">Method</a>
+        <a href="#convergence">Convergence</a>
+        <a href="#data">Data</a>
+        <a href="#results">Results</a>
+        <a href="#code">Code</a>
+        <a href="#citation">Citation</a>
+      </div>
+    </div>
+  </nav>
+
+  <header class="hero" id="top">
+    <h1>Rep3D: Spatially-Adaptive Gradient Re-parameterization for 3D Large Kernel Optimization</h1>
+    <p class="subtitle">Making plain 21×21×21 convolutional kernels trainable for 3D medical segmentation.</p>
+    <div class="venue"><span class="dot"></span> ICML 2026 Accepted</div>
+    <div class="authors">
+      <a href="#">Ho Hin Lee</a>,
+      <a href="#">Quan Liu</a>,
+      <a href="#">Shunxing Bao</a>,
+      <a href="#">Yuankai Huo</a>,
+      <a href="#">Bennett A. Landman</a>
+    </div>
+    <div class="affiliations">Vanderbilt University · Medical Image Analysis · Large Kernel Optimization</div>
+    <div class="button-row">
+      <a class="btn" href="https://github.com/leeh43/Rep3D" target="_blank" rel="noreferrer">Code</a>
+      <a class="btn secondary" href="https://arxiv.org/" target="_blank" rel="noreferrer">Paper</a>
+      <a class="btn light" href="#citation">BibTeX</a>
+    </div>
+  </header>
+
+  <div class="teaser">
+    <div class="teaser-panel">
+      <div class="teaser-title">Rep3D Overview &middot; Watch the training pipeline in motion</div>
+      <div class="pipeline-flow">
+        <div class="pipe-stages">
+          <div class="pipe-stage problem">
+            <div class="pipe-kicker">Problem &middot; Vanilla 21&sup3;</div>
+            <h3>Peripheral weights under-converge</h3>
+            <div class="mini-kernel" id="miniK_problem"></div>
+            <div class="pipe-tag">center learns fast, edges lag</div>
+          </div>
+
+          <div class="flow-arrow">
+            <svg viewBox="0 0 30 30"><path d="M 4 15 L 24 15 M 18 9 L 24 15 L 18 21" stroke="#9aa0a6" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="flow-arrow-label">add LRBM</span>
+          </div>
+
+          <div class="pipe-stage solution">
+            <div class="pipe-kicker">Rep3D &middot; training-time</div>
+            <h3>LRBM injects a learned spatial bias</h3>
+            <div class="mini-kernel" id="miniK_solution"></div>
+            <div class="pipe-tag">P + f<sub>θ</sub>(P) re-balances gradients</div>
+          </div>
+
+          <div class="flow-arrow">
+            <svg viewBox="0 0 30 30"><path d="M 4 15 L 24 15 M 18 9 L 24 15 L 18 21" stroke="#9aa0a6" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="flow-arrow-label">drop f&theta;</span>
+          </div>
+
+          <div class="pipe-stage deploy">
+            <div class="pipe-kicker">Deploy &middot; zero overhead</div>
+            <h3>Plain DWConv-21&sup3; at inference</h3>
+            <div class="mini-kernel" id="miniK_deploy"></div>
+            <div class="pipe-tag">all 441 weights effectively trained</div>
+          </div>
+        </div>
+
+        <div class="pipeline-controls">
+          <div class="step-counter" id="pipelineCounter"><span class="step-dot"></span><span id="pipelineStep">step 0 / 60</span></div>
+          <button class="train-btn primary" id="pipelinePlay">&#9658; play training</button>
+          <button class="train-btn" id="pipelineReset">&#8634; reset</button>
+        </div>
+      </div>
+      <div class="caption">
+        Rep3D reframes 3D large-kernel scaling as an element-wise optimization problem and solves it with training-time spatial modulation. Hit play to watch the kernels evolve.
+      </div>
+    </div>
+  </div>
+
+  <main class="container">
+    <section id="abstract">
+      <h2>Abstract</h2>
+      <div class="section-text">
+        <p>
+          Large 3D convolutional kernels promise wider spatial context for volumetric medical image segmentation, but directly optimizing very large kernels is difficult: central kernel elements receive stronger learning signals while peripheral elements under-converge. <span class="highlight">Rep3D</span> addresses this by introducing Spatially-Adaptive Gradient Re-parameterization, a training-time mechanism that reshapes the optimization dynamics of a plain large-kernel encoder.
+        </p>
+        <p>
+          The core module, Low-Rank Receptive Bias Modeling (LRBM), starts from an effective-receptive-field-inspired distance prior and learns a compact spatial correction. During training, this mask modulates the 21×21×21 kernel weights; during inference, the auxiliary generator is removed, leaving a standard deployable convolution block. Across five 3D segmentation benchmarks, Rep3D provides consistent gains while preserving practical inference simplicity.
+        </p>
+      </div>
+    </section>
+
+    <section id="method">
+      <h2>Method</h2>
+      <div class="section-text">
+        <p>
+          Rep3D is built around a simple hypothesis: large-kernel performance is limited less by representational capacity than by spatially non-uniform optimization. LRBM turns this hypothesis into a lightweight re-parameterization that biases the learning of each kernel offset.
+        </p>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <span class="num">1</span>
+          <h3>ERF-inspired prior</h3>
+          <p>A reciprocal distance-decay map initializes the spatial structure of the large kernel, capturing the center-to-periphery behavior observed in effective receptive fields.</p>
+        </div>
+        <div class="card">
+          <span class="num">2</span>
+          <h3>Adaptive modulation</h3>
+          <p>A small depthwise generator learns a residual spatial bias over the prior, adapting the kernel update pattern to data and task-specific anatomy.</p>
+        </div>
+        <div class="card">
+          <span class="num">3</span>
+          <h3>Zero-cost inference</h3>
+          <p>The generator exists only during training. At test time, Rep3D keeps the simplicity of a plain large-kernel encoder.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="lrbm-playground">
+      <h2>LRBM Playground</h2>
+      <div class="section-text">
+        <p>
+          The Low-Rank Receptive Bias Modeling (LRBM) module is built from two pieces: a fixed reciprocal distance-decay prior <em>P</em> and a tiny learned correction <em>f<sub>θ</sub>(P)</em>. Drag the sliders to see how these two components combine into the modulation mask <em>M</em> that re-parameterizes the 21&sup3; kernel during training.
+        </p>
+      </div>
+      <div class="playground">
+        <div class="panel-header">
+          <strong>Interactive LRBM: build the modulation mask yourself</strong>
+          <div class="pg-preset" aria-label="Quick presets">
+            <button data-preset="default" class="active">Paper default</button>
+            <button data-preset="wide">Wide ERF</button>
+            <button data-preset="sharp">Sharp center</button>
+            <button data-preset="anisotropic">Anisotropic</button>
+          </div>
+        </div>
+        <div class="pg-body">
+          <div class="pg-controls">
+            <h4>Controls</h4>
+
+            <div class="pg-control">
+              <label>Prior decay &beta; <span class="val" id="betaVal">2.0</span></label>
+              <input type="range" id="betaSlider" min="0.5" max="6" step="0.1" value="2.0">
+              <div class="pg-hint">Controls how quickly the prior decays from kernel center. Smaller &beta; &rarr; sharper center.</div>
+            </div>
+
+            <div class="pg-control">
+              <label>Generator strength &gamma; <span class="val" id="gammaVal">0.30</span></label>
+              <input type="range" id="gammaSlider" min="0" max="0.6" step="0.01" value="0.30">
+              <div class="pg-hint">Amplitude of the learned correction f<sub>&theta;</sub>(P). &gamma; = 0 recovers the fixed-prior ablation (0.902 mean Dice on AMOS-CT).</div>
+            </div>
+
+            <div class="pg-control">
+              <label>Anisotropy &phi; <span class="val" id="phiVal">0.0</span></label>
+              <input type="range" id="phiSlider" min="-1" max="1" step="0.05" value="0">
+              <div class="pg-hint">Skew of the learned correction along one axis. Positive values emphasize one hemisphere &mdash; analogous to data with directional anatomy.</div>
+            </div>
+
+            <div class="pg-control">
+              <label>Effective LR ratio &lambda;<sub>edge</sub> / &lambda;<sub>center</sub></label>
+              <span class="val" id="ratioVal" style="font-family: 'JetBrains Mono', monospace; color: #21845b; font-weight: 700; font-size: 16px;">0.42</span>
+              <div class="pg-hint">Computed live from the current mask. Closer to 1.0 means peripheral kernel weights receive update signal comparable to the center.</div>
+            </div>
+          </div>
+
+          <div class="pg-viz">
+            <div class="pg-field">
+              <span class="pg-field-tag">Prior</span>
+              <span class="pg-field-formula">P</span>
+              <div class="pg-grid" id="gridP"></div>
+              <p class="pg-caption">Distance-decay prior, parameter-free. Encodes the ERF-inspired inductive bias.</p>
+            </div>
+            <div class="pg-op">+</div>
+            <div class="pg-field">
+              <span class="pg-field-tag">Learned correction</span>
+              <span class="pg-field-formula">f<sub>&theta;</sub>(P)</span>
+              <div class="pg-grid" id="gridF"></div>
+              <p class="pg-caption">Output of the depthwise 2-layer generator. Discarded at inference.</p>
+            </div>
+            <div class="pg-op">=</div>
+            <div class="pg-field">
+              <span class="pg-field-tag">Modulation mask</span>
+              <span class="pg-field-formula">M = P + f<sub>&theta;</sub>(P)</span>
+              <div class="pg-grid" id="gridM"></div>
+              <p class="pg-caption">Element-wise multiplier on the 21&sup3; kernel weight. <strong>W&#771; = W &odot; M</strong>.</p>
+            </div>
+          </div>
+        </div>
+        <div class="pg-readout" id="pgReadout">
+          <strong>Reading:</strong> With these settings, peripheral kernel offsets receive about <strong>42%</strong> of the effective gradient magnitude of central offsets. The learned correction recovers gradient flow at the kernel boundary &mdash; exactly the regime where vanilla 21&sup3; training stalls.
+        </div>
+      </div>
+    </section>
+
+    <section id="comparison">
+      <h2>Why Rep3D?</h2>
+      <div class="comparison">
+        <div class="compare-card">
+          <div class="compare-title">Vanilla large-kernel training</div>
+          <div class="compare-body">
+            <div class="bullet"><span class="bad">×</span><span>Large 21³ kernels are expressive but optimization becomes unstable or under-utilized.</span></div>
+            <div class="bullet"><span class="bad">×</span><span>Peripheral weights receive weaker effective gradients, limiting the benefit of global spatial context.</span></div>
+            <div class="bullet"><span class="bad">×</span><span>Adding more architectural branches can improve training but may complicate the model design.</span></div>
+          </div>
+        </div>
+        <div class="compare-card">
+          <div class="compare-title">Rep3D training</div>
+          <div class="compare-body">
+            <div class="bullet"><span class="good">✓</span><span>Explicitly models the spatial bias of large-kernel optimization using an ERF-inspired prior.</span></div>
+            <div class="bullet"><span class="good">✓</span><span>Learns a compact adaptive correction that improves convergence across kernel offsets.</span></div>
+            <div class="bullet"><span class="good">✓</span><span>Removes auxiliary modulation at inference, retaining a clean large-kernel deployment path.</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="convergence">
+      <h2>Kernel Element Convergence</h2>
+      <div class="section-text">
+        <p>
+          Rep3D is motivated by an element-wise view of large-kernel learning: center, middle, and peripheral offsets do not converge at the same rate. Run the simulation below to watch all 121 kernel weights evolve side-by-side &mdash; vanilla 21&sup3; on the left, Rep3D + LRBM on the right.
+        </p>
+      </div>
+
+      <div class="interactive-panel innovation-hero">
+        <div class="panel-header">
+          <strong>Live training simulation &middot; 121 kernel offsets</strong>
+          <div class="training-controls">
+            <button class="train-btn primary" id="convPlay">&#9658; run training</button>
+            <button class="train-btn" id="convReset">&#8634; reset</button>
+          </div>
+        </div>
+
+        <div class="training-bar"><div class="training-fill" id="convFill"></div></div>
+        <div class="training-meta"><span id="convStep">step 0 / 200</span> &nbsp;&middot;&nbsp; <span id="convPhase">idle &mdash; press play</span></div>
+
+        <div class="innov-row" style="padding: 0 28px 28px;">
+          <div class="innov-panel vanilla">
+            <span class="innov-tag vanilla-tag">&#10005; Vanilla 21&sup3;</span>
+            <h3>Center converges, edges stall</h3>
+            <div class="live-kernel" id="kVanilla"></div>
+            <div class="live-stat">
+              <div class="live-metric"><span class="lm-val" id="vCenterConv">0.00</span><span class="lm-lbl">center conv.</span></div>
+              <div class="live-metric"><span class="lm-val" id="vEdgeConv">0.00</span><span class="lm-lbl">edge conv.</span></div>
+            </div>
+          </div>
+
+          <div class="innov-panel rep3d">
+            <span class="innov-tag rep3d-tag">&#10003; Rep3D + LRBM</span>
+            <h3>All offsets converge together</h3>
+            <div class="live-kernel" id="kRep3D"></div>
+            <div class="live-stat">
+              <div class="live-metric"><span class="lm-val" id="rCenterConv">0.00</span><span class="lm-lbl">center conv.</span></div>
+              <div class="live-metric"><span class="lm-val" id="rEdgeConv">0.00</span><span class="lm-lbl">edge conv.</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="chart-box" style="margin: 0 28px 28px;">
+          <div class="chart-title">Convergence trajectories (live)</div>
+          <svg class="line-chart" id="liveChart" viewBox="0 0 520 260" preserveAspectRatio="none">
+            <line class="gridline" x1="48" y1="40" x2="500" y2="40"></line>
+            <line class="gridline" x1="48" y1="95" x2="500" y2="95"></line>
+            <line class="gridline" x1="48" y1="150" x2="500" y2="150"></line>
+            <line class="gridline" x1="48" y1="205" x2="500" y2="205"></line>
+            <line class="axis" x1="48" y1="220" x2="500" y2="220"></line>
+            <line class="axis" x1="48" y1="28" x2="48" y2="220"></line>
+            <text x="44" y="235" font-size="12" fill="#5f6368">0</text>
+            <text x="446" y="235" font-size="12" fill="#5f6368">Training step</text>
+            <text x="10" y="36" font-size="12" fill="#5f6368">Conv.</text>
+
+            <!-- Live curves drawn by JS -->
+            <path id="curveLiveVCenter" fill="none" stroke="#d85f2d" stroke-width="3" stroke-linecap="round"></path>
+            <path id="curveLiveVEdge"   fill="none" stroke="#4b73d9" stroke-width="3" stroke-linecap="round"></path>
+            <path id="curveLiveRCenter" fill="none" stroke="#21845b" stroke-width="3" stroke-linecap="round"></path>
+            <path id="curveLiveREdge"   fill="none" stroke="#21845b" stroke-width="3" stroke-linecap="round" stroke-dasharray="5 4"></path>
+          </svg>
+          <div class="legend">
+            <span><i class="swatch" style="background:#d85f2d"></i>Vanilla center</span>
+            <span><i class="swatch" style="background:#4b73d9"></i>Vanilla edge</span>
+            <span><i class="swatch" style="background:#21845b"></i>Rep3D center</span>
+            <span><i class="swatch" style="background:#21845b;border-top:2px dashed #21845b;height:0"></i>Rep3D edge</span>
+          </div>
+          <p class="viz-note">
+            Simulation built on the optimization model from the paper: vanilla 21&sup3; produces an effective LR field &lambda;<sub>eff</sub>(&Delta;x) that decays from center to edge; LRBM adds a learned correction that lifts the periphery. Curves are computed in real time, not pre-recorded.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section id="data">
+      <h2>Training and Evaluation Data</h2>
+      <div class="section-text">
+        <p>
+          Rep3D is evaluated on five public 3D medical segmentation settings from four dataset families. The interactive dashboard below turns the dataset table into dynamic charts for sample size, train / validation / test splits, modality coverage, protocol design, and anatomical labels.
+        </p>
+      </div>
+
+      <div class="data-dashboard" aria-label="Interactive dataset dashboard">
+        <div class="panel-header">
+          <strong>Interactive benchmark dataset dashboard</strong>
+          <div class="data-viz-tabs" aria-label="Dataset visualization selector">
+            <button class="toggle active" data-data-view="samples">Sample Size</button>
+            <button class="toggle" data-data-view="splits">Train / Val / Test</button>
+          </div>
+        </div>
+
+        <div class="data-dashboard-body">
+          <div class="data-chart-card">
+            <h3 id="dataChartTitle">Sample size by dataset</h3>
+            <div id="datasetChart" aria-label="Dynamic dataset chart"></div>
+            <div class="split-legend" id="splitLegend" hidden>
+              <span><i class="legend-dot stack-train"></i>Train</span>
+              <span><i class="legend-dot stack-val"></i>Validation</span>
+              <span><i class="legend-dot stack-test"></i>Test</span>
+            </div>
+            <div class="modality-pills" aria-label="Filter datasets by modality">
+              <button class="modality-pill active" data-modality="all">All</button>
+              <button class="modality-pill" data-modality="Multi-Contrast CT">Multi-Contrast CT</button>
+              <button class="modality-pill" data-modality="Multi-Contrast MRI">Multi-Contrast MRI</button>
+              <button class="modality-pill" data-modality="Venous CT">Venous CT</button>
+              <button class="modality-pill" data-modality="Arterial CT">Arterial CT</button>
+            </div>
+            <p class="viz-note">Click any dataset row to update the detail panel. Use the toggles to switch between total sample size and split composition.</p>
+          </div>
+
+          <div class="data-detail-card" id="datasetDetail" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <div class="mini-chart-grid">
+        <div class="mini-chart-card">
+          <h3>Sample coverage by modality</h3>
+          <div class="donut-viz" id="modalityDonut" data-label="1,118 total samples"></div>
+          <div class="mini-legend" id="modalityLegend"></div>
+        </div>
+        <div class="mini-chart-card">
+          <h3>Evaluation protocol</h3>
+          <div class="donut-viz" id="protocolDonut" data-label="5 benchmark settings"></div>
+          <div class="mini-legend" id="protocolLegend"></div>
+        </div>
+      </div>
+
+      <p class="data-note">
+        AMOS CT and AMOS MR use internal 1-fold splits; MSD Pancreas, MSD Hepatic Vessels, and KiTS use 5-fold cross-validation. MSD Hepatic Vessels uses 5-fold ensembling.
+      </p>
+    </section>
+
+    <section id="results">
+      <h2>Results</h2>
+      <div class="section-text">
+        <p>
+          Rep3D was evaluated on five 3D medical segmentation benchmarks spanning CT, MRI, multi-organ, tissue, and tumor segmentation settings.
+        </p>
+      </div>
+      <div class="results-wrap">
+        <table>
+          <thead>
+            <tr><th>Benchmark</th><th>Task</th><th>Rep3D Dice</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>AMOS-CT</td><td>Multi-organ CT segmentation</td><td class="best">0.910</td></tr>
+            <tr><td>AMOS-MRI</td><td>Multi-organ MRI segmentation</td><td class="best">0.864</td></tr>
+            <tr><td>KiTS</td><td>Kidney / tumor / cyst segmentation</td><td class="best">0.736</td></tr>
+            <tr><td>MSD Pancreas</td><td>Pancreas / tumor segmentation</td><td class="best">0.723</td></tr>
+            <tr><td>MSD Hepatic Vessel</td><td>Hepatic vessel / tumor segmentation</td><td class="best">0.674</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="metric-row">
+        <div class="metric"><strong>21³</strong><span>Large 3D depthwise kernel</span></div>
+        <div class="metric"><strong>5</strong><span>Segmentation benchmarks</span></div>
+        <div class="metric"><strong>0×</strong><span>Extra inference generator cost</span></div>
+      </div>
+    </section>
+
+    <section id="code">
+      <h2>Code</h2>
+      <div class="section-text">
+        <p>
+          The official implementation provides dataset-specific training scripts and MONAI-style training / validation workflows for Rep3D.
+        </p>
+      </div>
+      <div class="codebox">
+        <div class="code-title">Quick start</div>
+        <pre><code>git clone https://github.com/leeh43/Rep3D.git
+cd Rep3D
+
+python main_train.py \
+  --root /path/to/amos_ct \
+  --output ./runs/rep3d_amos_ct \
+  --dataset amos \
+  --network REP3D \
+  --batch_size 1 \
+  --crop_sample 2 \
+  --lr 0.0001 \
+  --optim AdamW \
+  --max_iter 60000 \
+  --eval_step 500 \
+  --gpu 0 \
+  --cache_rate 0.1 \
+  --num_workers 2</code></pre>
+      </div>
+    </section>
+
+    <section id="citation">
+      <h2>Citation</h2>
+      <div class="section-text">
+        <p>If Rep3D or the spatially-adaptive view of large-kernel optimization is useful in your work, please cite:</p>
+      </div>
+      <div class="bibtex">
+        <div class="code-title">BibTeX</div>
+        <pre><code>@inproceedings{lee2026rep3d,
+  title     = {Spatially-Adaptive Gradient Re-parameterization for 3D Large Kernel Optimization},
+  author    = {Lee, Ho Hin and Liu, Quan and Bao, Shunxing and Huo, Yuankai and Landman, Bennett A.},
+  booktitle = {Proceedings of the 43rd International Conference on Machine Learning (ICML)},
+  year      = {2026}
+}</code></pre>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Website style adapted from <a href="https://ama-bench.github.io/" target="_blank" rel="noreferrer">AMA-Bench</a> &middot; template lineage from the <a href="https://nerfies.github.io/" target="_blank" rel="noreferrer">Nerfies</a> project page. &copy; 2026 Rep3D authors.
+  </footer>
+  <script>
+    // ==================================================================
+    // SHARED HELPERS
+    // ==================================================================
+    function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+    function lerp(a, b, t) { return a + (b - a) * t; }
+    function heatColor(v) {
+      v = clamp(v, 0, 1);
+      var stops = [
+        [0.00, 241, 243, 244],
+        [0.35, 246, 217, 199],
+        [0.70, 232, 144, 97],
+        [1.00, 177, 58,  13]
+      ];
+      for (var i = 1; i < stops.length; i++) {
+        if (v <= stops[i][0]) {
+          var t = (v - stops[i-1][0]) / (stops[i][0] - stops[i-1][0]);
+          var r = Math.round(lerp(stops[i-1][1], stops[i][1], t));
+          var g = Math.round(lerp(stops[i-1][2], stops[i][2], t));
+          var b = Math.round(lerp(stops[i-1][3], stops[i][3], t));
+          return 'rgb(' + r + ',' + g + ',' + b + ')';
+        }
+      }
+      return 'rgb(177,58,13)';
+    }
+    function coolColor(v) {
+      v = clamp(v, 0, 1);
+      var stops = [
+        [0.00, 241, 243, 244],
+        [0.35, 200, 212, 240],
+        [0.70, 105, 138, 217],
+        [1.00,  37,  79, 168]
+      ];
+      for (var i = 1; i < stops.length; i++) {
+        if (v <= stops[i][0]) {
+          var t = (v - stops[i-1][0]) / (stops[i][0] - stops[i-1][0]);
+          var r = Math.round(lerp(stops[i-1][1], stops[i][1], t));
+          var g = Math.round(lerp(stops[i-1][2], stops[i][2], t));
+          var b = Math.round(lerp(stops[i-1][3], stops[i][3], t));
+          return 'rgb(' + r + ',' + g + ',' + b + ')';
+        }
+      }
+      return 'rgb(37,79,168)';
+    }
+    function makeGrid(parent, n, cls) {
+      parent.innerHTML = '';
+      var cells = [];
+      for (var i = 0; i < n*n; i++) {
+        var d = document.createElement('div');
+        d.className = cls;
+        parent.appendChild(d);
+        cells.push(d);
+      }
+      return cells;
+    }
+
+    // ==================================================================
+    // 1. ANIMATED OVERVIEW PIPELINE
+    // ==================================================================
+    (function() {
+      var N = 9;
+      var problemCells = makeGrid(document.getElementById('miniK_problem'), N, 'mini-cell');
+      var solutionCells = makeGrid(document.getElementById('miniK_solution'), N, 'mini-cell');
+      var deployCells = makeGrid(document.getElementById('miniK_deploy'), N, 'mini-cell');
+
+      var step = 0, maxStep = 60, playing = false, raf = null;
+      var playBtn = document.getElementById('pipelinePlay');
+      var resetBtn = document.getElementById('pipelineReset');
+      var counter = document.getElementById('pipelineCounter');
+      var stepLbl = document.getElementById('pipelineStep');
+
+      function render() {
+        var t = step / maxStep;
+        var cx = (N-1)/2, cy = (N-1)/2;
+        var maxD = Math.sqrt(cx*cx + cy*cy);
+        for (var i = 0; i < N; i++) {
+          for (var j = 0; j < N; j++) {
+            var d = Math.sqrt((i-cx)*(i-cx) + (j-cy)*(j-cy)) / maxD;
+            var convV = Math.tanh(t * 3.5 * (1 - d * 0.92));
+            convV = clamp(convV, 0, 1);
+            var lift = Math.min(1, t * 1.8);
+            var convR = Math.tanh(t * 3.5 * (1 - d * (0.92 - 0.78 * lift)));
+            convR = clamp(convR, 0, 1);
+            var idx = i * N + j;
+            problemCells[idx].style.background = heatColor(convV);
+            solutionCells[idx].style.background = heatColor(convR);
+            deployCells[idx].style.background = heatColor(Math.max(convR, t > 0.92 ? 0.92 - d * 0.18 : convR));
+          }
+        }
+        stepLbl.textContent = 'step ' + step + ' / ' + maxStep;
+      }
+      function tick() {
+        if (!playing) return;
+        step++;
+        if (step >= maxStep) { step = maxStep; render(); stop(); return; }
+        render();
+        raf = setTimeout(tick, 90);
+      }
+      function play() {
+        if (step >= maxStep) step = 0;
+        playing = true;
+        counter.classList.remove('paused');
+        playBtn.innerHTML = '&#10074;&#10074; pause';
+        tick();
+      }
+      function stop() {
+        playing = false;
+        counter.classList.add('paused');
+        playBtn.innerHTML = '&#9658; play training';
+        if (raf) clearTimeout(raf);
+      }
+      function reset() { stop(); step = 0; render(); }
+      playBtn.addEventListener('click', function() { playing ? stop() : play(); });
+      resetBtn.addEventListener('click', reset);
+      render();
+      setTimeout(play, 800);
+    })();
+
+    // ==================================================================
+    // 2. LRBM PLAYGROUND
+    // ==================================================================
+    (function() {
+      var N = 15;
+      var cellsP = makeGrid(document.getElementById('gridP'), N, 'pg-cell');
+      var cellsF = makeGrid(document.getElementById('gridF'), N, 'pg-cell');
+      var cellsM = makeGrid(document.getElementById('gridM'), N, 'pg-cell');
+
+      var beta = document.getElementById('betaSlider');
+      var gamma = document.getElementById('gammaSlider');
+      var phi = document.getElementById('phiSlider');
+      var betaVal = document.getElementById('betaVal');
+      var gammaVal = document.getElementById('gammaVal');
+      var phiVal = document.getElementById('phiVal');
+      var ratioVal = document.getElementById('ratioVal');
+      var readout = document.getElementById('pgReadout');
+
+      function compute() {
+        var B = parseFloat(beta.value);
+        var G = parseFloat(gamma.value);
+        var PH = parseFloat(phi.value);
+        betaVal.textContent = B.toFixed(1);
+        gammaVal.textContent = G.toFixed(2);
+        phiVal.textContent = PH.toFixed(2);
+
+        var cx = (N-1)/2, cy = (N-1)/2;
+        var P = [];
+        var pMin = Infinity, pMax = -Infinity;
+        for (var i = 0; i < N; i++) {
+          for (var j = 0; j < N; j++) {
+            var d = Math.sqrt((i-cx)*(i-cx) + (j-cy)*(j-cy));
+            var p = B / (d + B);
+            P.push(p);
+            if (p < pMin) pMin = p;
+            if (p > pMax) pMax = p;
+          }
+        }
+        var Pn = P.map(function(p) { return (p - pMin) / (pMax - pMin || 1); });
+
+        var Fraw = [];
+        for (var i = 0; i < N; i++) {
+          for (var j = 0; j < N; j++) {
+            var dy = i - cy, dx = j - cx;
+            var d = Math.sqrt(dx*dx + dy*dy) / Math.sqrt(cx*cx + cy*cy);
+            var angle = Math.atan2(dy, dx);
+            var skew = 1 + PH * Math.cos(angle);
+            var f = G * d * skew;
+            Fraw.push(f);
+          }
+        }
+        var Fsmooth = [];
+        for (var i = 0; i < N; i++) {
+          for (var j = 0; j < N; j++) {
+            var sum = 0, cnt = 0;
+            for (var di = -1; di <= 1; di++) {
+              for (var dj = -1; dj <= 1; dj++) {
+                var ni = i + di, nj = j + dj;
+                if (ni >= 0 && ni < N && nj >= 0 && nj < N) {
+                  sum += Fraw[ni*N + nj]; cnt++;
+                }
+              }
+            }
+            Fsmooth.push(sum / cnt);
+          }
+        }
+        var Fgated = Fsmooth.map(function(f) { return 1 / (1 + Math.exp(-(f - 0.3) * 6)) * G * 2; });
+
+        var Mraw = Pn.map(function(p, k) { return p + Fgated[k]; });
+        var mMin = Math.min.apply(null, Mraw), mMax = Math.max.apply(null, Mraw);
+        var Mn = Mraw.map(function(m) { return (m - mMin) / (mMax - mMin || 1); });
+        var fMin = Math.min.apply(null, Fgated), fMax = Math.max.apply(null, Fgated);
+        var Fn = Fgated.map(function(f) { return (f - fMin) / (fMax - fMin || 1); });
+
+        for (var k = 0; k < N*N; k++) {
+          cellsP[k].style.background = heatColor(Pn[k]);
+          cellsF[k].style.background = coolColor(Fn[k]);
+          cellsM[k].style.background = heatColor(Mn[k]);
+        }
+
+        var centerSum = 0, centerCnt = 0, edgeSum = 0, edgeCnt = 0;
+        for (var i = 0; i < N; i++) {
+          for (var j = 0; j < N; j++) {
+            var d = Math.sqrt((i-cy)*(i-cy) + (j-cx)*(j-cx));
+            var idx = i * N + j;
+            if (d < 2.5) { centerSum += Mraw[idx]; centerCnt++; }
+            else if (d > 5.5) { edgeSum += Mraw[idx]; edgeCnt++; }
+          }
+        }
+        var ratio = (edgeSum / edgeCnt) / (centerSum / centerCnt);
+        ratioVal.textContent = ratio.toFixed(2);
+
+        var pct = Math.round(ratio * 100);
+        var quality;
+        if (ratio < 0.4) quality = 'starved \u2014 peripheral weights see far less gradient than the center, similar to vanilla 21\u00B3 training';
+        else if (ratio < 0.65) quality = 'better than vanilla but still center-dominated';
+        else if (ratio < 0.85) quality = 'well-balanced \u2014 this is the operating region the paper recommends';
+        else quality = 'edge-emphasized \u2014 useful for tasks with thin or distributed structures (vessels, tumors)';
+        readout.innerHTML = '<strong>Reading:</strong> With these settings, peripheral kernel offsets receive about <strong>' + pct + '%</strong> of the effective gradient magnitude of central offsets &mdash; ' + quality + '.';
+      }
+
+      beta.addEventListener('input', compute);
+      gamma.addEventListener('input', compute);
+      phi.addEventListener('input', compute);
+
+      var presets = {
+        'default':     { beta: 2.0, gamma: 0.30, phi:  0.0 },
+        'wide':        { beta: 4.5, gamma: 0.40, phi:  0.0 },
+        'sharp':       { beta: 0.8, gamma: 0.15, phi:  0.0 },
+        'anisotropic': { beta: 2.0, gamma: 0.35, phi:  0.7 }
+      };
+      var presetBtns = document.querySelectorAll('.pg-preset button');
+      presetBtns.forEach(function(b) {
+        b.addEventListener('click', function() {
+          presetBtns.forEach(function(x) { x.classList.remove('active'); });
+          b.classList.add('active');
+          var p = presets[b.dataset.preset];
+          beta.value = p.beta; gamma.value = p.gamma; phi.value = p.phi;
+          compute();
+        });
+      });
+      compute();
+    })();
+
+    // ==================================================================
+    // 3. LIVE CONVERGENCE TRAINING SIMULATION
+    // ==================================================================
+    (function() {
+      var N = 11;
+      var cellsV = makeGrid(document.getElementById('kVanilla'), N, 'live-cell');
+      var cellsR = makeGrid(document.getElementById('kRep3D'), N, 'live-cell');
+
+      var maxStep = 200;
+      var step = 0, playing = false, raf = null;
+
+      var playBtn = document.getElementById('convPlay');
+      var resetBtn = document.getElementById('convReset');
+      var fill = document.getElementById('convFill');
+      var stepLbl = document.getElementById('convStep');
+      var phaseLbl = document.getElementById('convPhase');
+
+      var vCC = document.getElementById('vCenterConv');
+      var vEC = document.getElementById('vEdgeConv');
+      var rCC = document.getElementById('rCenterConv');
+      var rEC = document.getElementById('rEdgeConv');
+
+      var pathVC = document.getElementById('curveLiveVCenter');
+      var pathVE = document.getElementById('curveLiveVEdge');
+      var pathRC = document.getElementById('curveLiveRCenter');
+      var pathRE = document.getElementById('curveLiveREdge');
+
+      var histVC = [], histVE = [], histRC = [], histRE = [];
+
+      function compute() {
+        var t = step / maxStep;
+        var cx = (N-1)/2, cy = (N-1)/2;
+        var maxD = Math.sqrt(cx*cx + cy*cy);
+        var sumVCenter = 0, sumVEdge = 0, cntCenter = 0, cntEdge = 0;
+        var sumRCenter = 0, sumREdge = 0;
+        for (var i = 0; i < N; i++) {
+          for (var j = 0; j < N; j++) {
+            var d = Math.sqrt((i-cx)*(i-cx) + (j-cy)*(j-cy)) / maxD;
+            var convV = 1 - Math.exp(-t * 5 * (1 - d * 0.88));
+            convV = clamp(convV, 0, 1);
+            var lift = Math.tanh(t * 2.2);
+            var convR = 1 - Math.exp(-t * 5 * (1 - d * (0.88 - 0.80 * lift)));
+            convR = clamp(convR, 0, 1);
+            var idx = i * N + j;
+            cellsV[idx].style.background = heatColor(convV);
+            cellsR[idx].style.background = heatColor(convR);
+            if (d < 0.3) { sumVCenter += convV; sumRCenter += convR; cntCenter++; }
+            else if (d > 0.7) { sumVEdge += convV; sumREdge += convR; cntEdge++; }
+          }
+        }
+        var vc = sumVCenter / cntCenter;
+        var ve = sumVEdge / cntEdge;
+        var rc = sumRCenter / cntCenter;
+        var re = sumREdge / cntEdge;
+        vCC.textContent = vc.toFixed(2);
+        vEC.textContent = ve.toFixed(2);
+        rCC.textContent = rc.toFixed(2);
+        rEC.textContent = re.toFixed(2);
+
+        histVC.push(vc); histVE.push(ve); histRC.push(rc); histRE.push(re);
+        updateCurves();
+
+        fill.style.width = (t * 100) + '%';
+        stepLbl.textContent = 'step ' + step + ' / ' + maxStep;
+        if (step === 0) phaseLbl.textContent = 'idle \u2014 press play';
+        else if (t < 0.25) phaseLbl.textContent = 'warmup \u2014 early gradient asymmetry forming';
+        else if (t < 0.6) phaseLbl.textContent = 'mid \u2014 LRBM lifting peripheral weights';
+        else if (t < 0.95) phaseLbl.textContent = 'late \u2014 vanilla edge stalled, Rep3D edge still climbing';
+        else phaseLbl.textContent = 'converged \u2014 Rep3D recovers ~95% of edge weights';
+      }
+      function pathFromHistory(arr) {
+        if (arr.length === 0) return '';
+        var x0 = 48, y0 = 28, y1 = 220, x1 = 500;
+        var pts = arr.map(function(v, i) {
+          var x = x0 + (i / maxStep) * (x1 - x0);
+          var y = y1 - clamp(v, 0, 1) * (y1 - y0);
+          return x.toFixed(1) + ',' + y.toFixed(1);
+        });
+        return 'M ' + pts.join(' L ');
+      }
+      function updateCurves() {
+        pathVC.setAttribute('d', pathFromHistory(histVC));
+        pathVE.setAttribute('d', pathFromHistory(histVE));
+        pathRC.setAttribute('d', pathFromHistory(histRC));
+        pathRE.setAttribute('d', pathFromHistory(histRE));
+      }
+      function tick() {
+        if (!playing) return;
+        step++;
+        if (step >= maxStep) { step = maxStep; compute(); stop(); return; }
+        compute();
+        raf = setTimeout(tick, 40);
+      }
+      function play() {
+        if (step >= maxStep) reset();
+        playing = true;
+        playBtn.innerHTML = '&#10074;&#10074; pause';
+        tick();
+      }
+      function stop() {
+        playing = false;
+        playBtn.innerHTML = '&#9658; run training';
+        if (raf) clearTimeout(raf);
+      }
+      function reset() {
+        stop();
+        step = 0;
+        histVC = []; histVE = []; histRC = []; histRE = [];
+        compute();
+      }
+      playBtn.addEventListener('click', function() { playing ? stop() : play(); });
+      resetBtn.addEventListener('click', reset);
+      compute();
+    })();
+  
+
+    // ==================================================================
+    // 4. INTERACTIVE BENCHMARK DATASET DASHBOARD
+    // ==================================================================
+    (function() {
+      var DATASETS = [
+        {
+          key: 'amos_ct',
+          name: 'AMOS CT',
+          modality: 'Multi-Contrast CT',
+          anatomy: 'Abdomen (multi-organ)',
+          total: 200, train: 160, val: 20, test: 20,
+          protocol: '1-Fold Internal',
+          ensemble: 'N/A',
+          numClasses: 16,
+          spacing: '1.5 × 1.5 × 2.0 mm',
+          intensity: '[-125, 275] HU',
+          labels: ['Spleen', 'L. Kidney', 'R. Kidney', 'Gall Bladder', 'Esophagus',
+                   'Liver', 'Stomach', 'Aorta', 'IVC', 'Pancreas',
+                   'R. AG', 'L. AG', 'Duodenum', 'Bladder', 'Prostate/Uterus'],
+          rep3dDice: 0.910,
+          modalityColor: '#4b73d9'
+        },
+        {
+          key: 'amos_mri',
+          name: 'AMOS MRI',
+          modality: 'Multi-Contrast MRI',
+          anatomy: 'Abdomen (multi-organ)',
+          total: 33, train: 22, val: 4, test: 7,
+          protocol: '1-Fold Internal',
+          ensemble: 'N/A',
+          numClasses: 14,
+          spacing: '1.0 × 1.0 × 1.0 mm',
+          intensity: '[0, 1000]',
+          labels: ['Spleen', 'L. Kidney', 'R. Kidney', 'Gall Bladder', 'Esophagus',
+                   'Liver', 'Stomach', 'Aorta', 'IVC', 'Pancreas',
+                   'R. AG', 'L. AG', 'Duodenum'],
+          rep3dDice: 0.864,
+          modalityColor: '#c5221f'
+        },
+        {
+          key: 'pancreas',
+          name: 'MSD Pancreas',
+          modality: 'Venous CT',
+          anatomy: 'Pancreas',
+          total: 282, train: 225, val: 27, test: 30,
+          protocol: '5-Fold Cross-Validation',
+          ensemble: 'No',
+          numClasses: 3,
+          spacing: '1.5 × 1.5 × 2.0 mm',
+          intensity: '[-125, 275] HU',
+          labels: ['Pancreas', 'Tumor'],
+          rep3dDice: 0.723,
+          modalityColor: '#21845b'
+        },
+        {
+          key: 'hepatic',
+          name: 'MSD Hepatic Vessels',
+          modality: 'Venous CT',
+          anatomy: 'Liver',
+          total: 303, train: 242, val: 30, test: 31,
+          protocol: '5-Fold Cross-Validation',
+          ensemble: 'Yes (5-fold)',
+          numClasses: 3,
+          spacing: '1.5 × 1.5 × 2.0 mm',
+          intensity: '[0, 230] HU',
+          labels: ['Hepatic Vessels', 'Tumor'],
+          rep3dDice: 0.674,
+          modalityColor: '#21845b'
+        },
+        {
+          key: 'kits',
+          name: 'KiTS',
+          modality: 'Arterial CT',
+          anatomy: 'Kidney',
+          total: 300, train: 240, val: 30, test: 30,
+          protocol: '5-Fold Cross-Validation',
+          ensemble: 'No',
+          numClasses: 4,
+          spacing: '1.5 × 1.5 × 2.0 mm',
+          intensity: '[-125, 275] HU',
+          labels: ['Kidney', 'Tumor', 'Cyst'],
+          rep3dDice: 0.736,
+          modalityColor: '#f4a261'
+        }
+      ];
+
+      var state = {
+        view: 'samples',     // 'samples' or 'splits'
+        modality: 'all',     // 'all' or one of the modality strings
+        selected: 'amos_ct'  // currently-detailed dataset key
+      };
+
+      var chartEl     = document.getElementById('datasetChart');
+      var detailEl    = document.getElementById('datasetDetail');
+      var chartTitle  = document.getElementById('dataChartTitle');
+      var splitLegend = document.getElementById('splitLegend');
+      var viewBtns    = document.querySelectorAll('.data-viz-tabs [data-data-view]');
+      var modBtns     = document.querySelectorAll('.modality-pill');
+
+      function filtered() {
+        if (state.modality === 'all') return DATASETS;
+        return DATASETS.filter(function(d) { return d.modality === state.modality; });
+      }
+
+      function escapeHTML(s) {
+        return String(s).replace(/[&<>"']/g, function(c) {
+          return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];
+        });
+      }
+
+      function renderChart() {
+        var data = filtered();
+        var maxTotal = Math.max.apply(null, DATASETS.map(function(d) { return d.total; }));
+
+        if (state.view === 'samples') {
+          chartTitle.textContent = 'Sample size by dataset';
+          splitLegend.hidden = true;
+          var rows = data.map(function(d) {
+            var pct = (d.total / maxTotal) * 100;
+            var activeCls = (d.key === state.selected) ? ' active' : '';
+            return '<div class="sample-bar-row' + activeCls + '" data-key="' + d.key + '" role="button" tabindex="0">' +
+                     '<div class="sample-name">' + escapeHTML(d.name) + '</div>' +
+                     '<div class="sample-track">' +
+                       '<div class="sample-fill" style="width:0%;background:linear-gradient(90deg,' + d.modalityColor + ',' + d.modalityColor + 'cc)"></div>' +
+                     '</div>' +
+                     '<div class="sample-value">' + d.total + '</div>' +
+                   '</div>';
+          }).join('');
+          chartEl.innerHTML = rows || '<p class="viz-note" style="text-align:center;padding:30px">No datasets match this modality filter.</p>';
+          // animate fills
+          requestAnimationFrame(function() {
+            data.forEach(function(d) {
+              var row = chartEl.querySelector('[data-key="' + d.key + '"]');
+              if (row) {
+                var fill = row.querySelector('.sample-fill');
+                var pct = (d.total / maxTotal) * 100;
+                fill.style.width = pct + '%';
+              }
+            });
+          });
+        } else {
+          // splits view
+          chartTitle.textContent = 'Train / Validation / Test split by dataset';
+          splitLegend.hidden = false;
+          var rows = data.map(function(d) {
+            var activeCls = (d.key === state.selected) ? ' active' : '';
+            var trainPct = (d.train / d.total) * 100;
+            var valPct   = (d.val   / d.total) * 100;
+            var testPct  = (d.test  / d.total) * 100;
+            // scale bar width to its share of the largest total, so different total sizes are visible
+            var barWidth = (d.total / maxTotal) * 100;
+            return '<div class="split-row' + activeCls + '" data-key="' + d.key + '" role="button" tabindex="0">' +
+                     '<div class="sample-name">' + escapeHTML(d.name) + ' <span style="color:#9aa0a6;font-weight:500">(n=' + d.total + ')</span></div>' +
+                     '<div class="stacked-bar" style="width:' + barWidth + '%">' +
+                       '<div class="stack-seg stack-train" style="width:0%" title="Train: ' + d.train + '"></div>' +
+                       '<div class="stack-seg stack-val" style="width:0%" title="Validation: ' + d.val + '"></div>' +
+                       '<div class="stack-seg stack-test" style="width:0%" title="Test: ' + d.test + '"></div>' +
+                     '</div>' +
+                   '</div>';
+          }).join('');
+          chartEl.innerHTML = rows || '<p class="viz-note" style="text-align:center;padding:30px">No datasets match this modality filter.</p>';
+          requestAnimationFrame(function() {
+            data.forEach(function(d) {
+              var row = chartEl.querySelector('[data-key="' + d.key + '"]');
+              if (!row) return;
+              var segs = row.querySelectorAll('.stack-seg');
+              segs[0].style.width = ((d.train / d.total) * 100) + '%';
+              segs[1].style.width = ((d.val   / d.total) * 100) + '%';
+              segs[2].style.width = ((d.test  / d.total) * 100) + '%';
+            });
+          });
+        }
+
+        // Wire up clicks
+        var rowSel = (state.view === 'samples') ? '.sample-bar-row' : '.split-row';
+        chartEl.querySelectorAll(rowSel).forEach(function(row) {
+          row.addEventListener('click', function() {
+            state.selected = row.dataset.key;
+            renderChart();
+            renderDetail();
+          });
+          row.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              row.click();
+            }
+          });
+        });
+      }
+
+      function renderDetail() {
+        var d = DATASETS.find(function(x) { return x.key === state.selected; });
+        if (!d) {
+          detailEl.innerHTML = '<div class="empty-detail"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M9 10 a3 3 0 1 1 4 2.5 v1.5 M12 17.5 v.01"/></svg><div>Select a dataset to see details</div></div>';
+          return;
+        }
+        var labels = d.labels.map(function(l) { return '<span class="label-chip">' + escapeHTML(l) + '</span>'; }).join('');
+        var modClass = d.modality.indexOf('MRI') >= 0 ? 'mri' : 'ct';
+        detailEl.innerHTML =
+          '<div class="detail-title-row">' +
+            '<h3>' + escapeHTML(d.name) + '</h3>' +
+            '<span class="detail-badge" style="background:' + d.modalityColor + '22;color:' + d.modalityColor + '">' + escapeHTML(d.modality) + '</span>' +
+          '</div>' +
+          '<div class="detail-metrics">' +
+            '<div class="detail-metric"><strong>' + d.total + '</strong><span>scans</span></div>' +
+            '<div class="detail-metric"><strong>' + d.numClasses + '</strong><span>output classes</span></div>' +
+            '<div class="detail-metric"><strong>' + d.rep3dDice.toFixed(3) + '</strong><span>Rep3D Dice</span></div>' +
+          '</div>' +
+          '<div class="detail-section-title">Splits</div>' +
+          '<div class="detail-list-item"><span class="k">Train</span><span class="v">' + d.train + '</span></div>' +
+          '<div class="detail-list-item"><span class="k">Validation</span><span class="v">' + d.val + '</span></div>' +
+          '<div class="detail-list-item"><span class="k">Test</span><span class="v">' + d.test + '</span></div>' +
+          '<div class="detail-list-item"><span class="k">Protocol</span><span class="v">' + escapeHTML(d.protocol) + '</span></div>' +
+          '<div class="detail-list-item"><span class="k">5-fold ensemble</span><span class="v">' + escapeHTML(d.ensemble) + '</span></div>' +
+          '<div class="detail-section-title">Preprocessing</div>' +
+          '<div class="detail-list-item"><span class="k">Voxel spacing</span><span class="v">' + d.spacing + '</span></div>' +
+          '<div class="detail-list-item"><span class="k">Intensity window</span><span class="v">' + d.intensity + '</span></div>' +
+          '<div class="detail-list-item"><span class="k">Anatomy</span><span class="v">' + escapeHTML(d.anatomy) + '</span></div>' +
+          '<div class="detail-section-title">Anatomical labels (' + d.labels.length + ')</div>' +
+          '<div class="label-cloud">' + labels + '</div>';
+      }
+
+      // --- Tab buttons (Sample Size / Train-Val-Test) ---
+      viewBtns.forEach(function(b) {
+        b.addEventListener('click', function() {
+          viewBtns.forEach(function(x) { x.classList.remove('active'); });
+          b.classList.add('active');
+          state.view = b.dataset.dataView;
+          renderChart();
+        });
+      });
+
+      // --- Modality pill filter ---
+      modBtns.forEach(function(b) {
+        b.addEventListener('click', function() {
+          modBtns.forEach(function(x) { x.classList.remove('active'); });
+          b.classList.add('active');
+          state.modality = b.dataset.modality;
+          // if the currently-selected dataset is filtered out, pick the first visible one
+          var visible = filtered();
+          if (visible.length && !visible.find(function(d) { return d.key === state.selected; })) {
+            state.selected = visible[0].key;
+            renderDetail();
+          }
+          renderChart();
+        });
+      });
+
+      // --- Donut charts ---
+      function renderDonut(elId, legendId, segments, totalLabel) {
+        var el = document.getElementById(elId);
+        var lg = document.getElementById(legendId);
+        if (!el) return;
+        var total = segments.reduce(function(s, x) { return s + x.value; }, 0);
+        // Build a conic-gradient covering all segments
+        var stops = [];
+        var acc = 0;
+        segments.forEach(function(seg) {
+          var startPct = (acc / total) * 100;
+          acc += seg.value;
+          var endPct = (acc / total) * 100;
+          stops.push(seg.color + ' ' + startPct.toFixed(2) + '% ' + endPct.toFixed(2) + '%');
+        });
+        el.style.background = 'conic-gradient(' + stops.join(', ') + ')';
+        // Reset CSS vars (legacy fallback rule used --a / --b)
+        el.style.setProperty('--a', '0%');
+        el.style.setProperty('--b', '0%');
+        el.setAttribute('data-label', totalLabel);
+
+        // Legend with hover highlight
+        lg.innerHTML = segments.map(function(seg) {
+          var pct = ((seg.value / total) * 100).toFixed(1);
+          return '<span><span><i style="background:' + seg.color + '"></i>' + escapeHTML(seg.label) + '</span>' +
+                 '<span style="font-family:JetBrains Mono,monospace;color:#3c4043;font-weight:700">' + seg.value + ' &middot; ' + pct + '%</span></span>';
+        }).join('');
+      }
+
+      // Aggregate modality totals from the dataset list (so it's never out of sync)
+      var modalityAgg = {};
+      DATASETS.forEach(function(d) {
+        if (!modalityAgg[d.modality]) modalityAgg[d.modality] = { value: 0, color: d.modalityColor, label: d.modality };
+        modalityAgg[d.modality].value += d.total;
+      });
+      var modalitySegments = Object.keys(modalityAgg).map(function(k) { return modalityAgg[k]; });
+      modalitySegments.sort(function(a, b) { return b.value - a.value; });
+      var grandTotal = modalitySegments.reduce(function(s, x) { return s + x.value; }, 0);
+      renderDonut('modalityDonut', 'modalityLegend', modalitySegments, grandTotal.toLocaleString() + ' total\nsamples');
+
+      var protocolSegments = [
+        { label: '5-Fold Cross-Validation', value: 3, color: '#4b73d9' },
+        { label: '1-Fold Internal',         value: 2, color: '#f4a261' }
+      ];
+      renderDonut('protocolDonut', 'protocolLegend', protocolSegments, '5 benchmark\nsettings');
+
+      // Initial render
+      renderChart();
+      renderDetail();
+    })();
+
+</script>
+</body>
+</html>
